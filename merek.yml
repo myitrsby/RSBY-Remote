@@ -1,0 +1,40 @@
+name: Ganti Merek
+
+on:
+  workflow_dispatch:
+    inputs:
+      nama:
+        description: "Nama aplikasi (huruf/angka, tanpa spasi)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  merek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: pip install pillow
+      # hbb_common dijadikan folder biasa supaya perubahannya ikut tersimpan.
+      - name: Lepas submodule hbb_common
+        run: |
+          if [ -f .gitmodules ] && grep -q libs/hbb_common .gitmodules; then
+            git rm --cached libs/hbb_common
+            git config -f .gitmodules --remove-section submodule.libs/hbb_common
+            rm -rf libs/hbb_common/.git
+            git add .gitmodules
+          fi
+      - name: Terapkan nama dan ikon
+        env:
+          NAMA: ${{ inputs.nama }}
+        run: python branding/merek.py "$NAMA"
+      - name: Simpan perubahan
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A -- . ':!.github'
+          git commit -m "Ganti merek aplikasi"
+          git push
